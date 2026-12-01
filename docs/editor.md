@@ -18,12 +18,23 @@ when you turn to a page (the pages either side are decoded ahead), not re-sent w
 **Tab order:** each failing check in the report, then element 1 of the document, with nothing in
 between. A page with nothing to read on it still has one Tab stop, saying so, so Tab carries on
 to the next page instead of leaving the document. Other controls are out of the natural order and
-reached from what they belong to — a fix field from its `!` row, the pager from `PgUp` and `PgDn`. **Download PDF** and **Do another document**
-are the last two stops.
+reached from what they belong to — a fix field from its `!` row (`Enter` in the field sets it), the
+pager from `PgUp` and `PgDn`. The line that counts what is left, **Download PDF** and **Do another
+document** are the last stops.
 
 **Left.** Adobe's rule list in Adobe's groups. A rule with nothing to test is *not applicable*, not
-passed. Anything that did not pass is a button: activate it and the middle column turns to the page
-concerned, or focus lands on the field that fixes it.
+passed. A rule that passes is one line. A rule marked `!` has under it what it needs from you, as a
+thing to do with how many — "Describe 7 pictures", "Check the reading order of 9 pages", "1 table
+has rows with differing numbers of cells" — then how to do it, and the field that sets it if there
+is one (a title, a language, the removal of scripts). The rule itself is a button: activate it and
+the middle column turns to the first place it applies, or focus lands on its field. When it applies
+on several pages, each is a small button under it. The counts follow your work as you go: a
+picture stops counting once it is described or marked not read (`x`), a page once you have tabbed
+into it.
+
+Pictures with no description are under *Figures alternate text*, and pages not yet walked under
+*Logical reading order*. If the tags fail Rebind's own structure check, which is not one of Adobe's
+rules, *Tagged PDF* is marked `!` and says what failed.
 
 **Middle.** The document, sized so a whole page is visible without scrolling. Each tagged element
 is drawn over the page and is a tab stop, in reading order.
@@ -33,17 +44,13 @@ legend below. Pressing a key sets the type and moves to the next element. `?` (o
 button) opens a list of every key on whatever you are on, a picture included; `Enter` opens it
 too, except on a picture or formula, where `Enter` writes the description.
 
-Above **Download PDF** is **Still needs you**: everything between this document and a pass, as
-things to do, each with how many — "Describe 7 pictures", "Check the reading order of 9 pages",
-"1 table has rows with differing numbers of cells". Activating one goes to the first of them. The
-next thing to do is spelled out; the list folds down to its count while a description is being
-written, and reads **Nothing is left for you** when every check passes. A picture stops counting
-once it is described or marked not read (`x`). The download is never blocked: a PDF taken early is
-tagged and valid, with the undescribed pictures silent.
+Above **Download PDF** is one line: how many things still need you, or **Every check passes. The
+PDF is ready.** Activating the count goes to the first `!` in the report. The download is never
+blocked: a PDF taken early is tagged and valid, with the undescribed pictures silent.
 
-In a window narrower than 80rem the report gives way to the document, and this list is where what
-it found is shown. What the report would have set -- a title, a language, the removal of scripts --
-is set here instead: press its row and the field opens under it.
+In a window narrower than 80rem the report gives way to the document. The same line brings it out
+over the page, with everything in it as above; **Close** or `Esc` puts it away, and so does
+activating a rule that goes to a page.
 
 On a figure, the right column becomes its description with the caption pre-filled. Landing on it
 does not take focus: `Tab` accepts the guess and moves on, `Enter` or any character goes into the
@@ -87,7 +94,8 @@ as part of the picture.
 fonts that label those glyphs as ordinary letters, so the file says "þ" where the page shows "+".
 Rebind compares each glyph's shape with the character its font claims, and in a font that is
 mostly wrong about itself it reads a symbol only when the shape leaves no doubt. Every other glyph
-is read as unknown (U+FFFD) rather than guessed. The report lists the pages this happened on:
+is read as unknown (U+FFFD) rather than guessed. A small-caps font is not one of these: a small
+capital under a lowercase letter is what such a font is for. The report lists the pages this happened on:
 describing the formulas there is what makes them readable. The font's map is repaired too, so
 the page itself stays as it was.
 

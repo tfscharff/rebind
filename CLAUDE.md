@@ -74,7 +74,8 @@ browser app). Both drive **`remediate.remediate()`**, the whole pipeline:
 - `glyphs.py` — fonts that misreport their own glyphs (a journal's plus sign labelled "þ", its
   Greek labelled as Latin letters). Every glyph a simple embedded font draws is rendered and
   compared with the character it claims, drawn in bundled DejaVu (`data/fonts/`); a font whose
-  glyphs mostly do not look like their claims is lying. In a lying font a glyph keeps an honest
+  glyphs mostly do not look like their claims is lying (a lowercase claim drawn as its small
+  capital is honest: `_small_cap_score`, for small-caps fonts). In a lying font a glyph keeps an honest
   claim, takes a character only on an unmistakable match (`IDENTIFIED`, `IDENTIFIED_MARGIN`), and
   is otherwise U+FFFD -- never a guess (arrows were not separable from their reverses). Applied in
   `extract._raw_line`; `repair_fonts` writes the same answers into the font's ToUnicode so the page

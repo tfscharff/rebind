@@ -102,10 +102,16 @@ body.wide .panel{margin-top:0}
 .workspace{flex:1;min-height:0;display:grid;
   grid-template-columns:minmax(13rem,1fr) minmax(0,2.2fr) minmax(14rem,1fr);gap:1rem}
 .col-report,.col-todo,.col-stage{min-height:0;height:100%;display:flex;flex-direction:column}
-/* In a narrow window the report gives way, and what it found that needs the person is listed with
-   the way out (`.remaining`). After the rule above, which would otherwise show it again. */
+/* In a narrow window the report gives way to the document, and comes back over the page when it
+   is asked for: the line above the download (`.leftline`) opens it, Close or Esc puts it away.
+   After the rule above, which would otherwise show it again. */
 @media (max-width:80rem){ .workspace{grid-template-columns:minmax(0,1.6fr) minmax(13rem,1fr)}
-  .col-report{display:none} }
+  .col-report{display:none}
+  .workspace.report-open .col-report{display:flex;position:fixed;z-index:40;top:0;left:0;bottom:0;
+    height:auto;width:min(25rem,94vw);padding:.7rem;background:var(--paper);
+    border-right:1px solid var(--line);
+    box-shadow:0 0 0 100vmax color-mix(in srgb,#000 40%,transparent)}
+  .workspace.report-open .report .closerep{display:inline-flex} }
 .col-report>.panel{flex:1;min-height:0;overflow-y:auto}
 /* The right column stacks what you have landed on, what you can press, and the way out. The first
    takes the room to spare. In a short window it is the list of keys that gives way and scrolls,
@@ -137,6 +143,8 @@ body.wide .panel{margin-top:0}
 .altlab .req{color:var(--attention);font-weight:400}
 
 /* ---- Left: the checklist, ticked off one at a time ---- */
+.rephead{display:flex;align-items:baseline;justify-content:space-between;gap:.5rem}
+.report .closerep{display:none}
 .report .score{font-family:var(--mono);font-size:.78rem;color:var(--muted);margin:0 0 .3rem}
 .report .note{font-size:.78rem;color:var(--muted);margin:0 0 .7rem;
   border-left:2px solid var(--pass);padding-left:.5rem}
@@ -164,6 +172,14 @@ li.check button.where:hover{text-decoration:underline}
 li.check button.where:focus-visible{outline:2px solid var(--stamp);outline-offset:2px;
   border-radius:3px}
 li.check .at{font-family:var(--mono);font-size:.7rem;color:var(--muted);flex:none;font-weight:400}
+/* Under a check that needs the person, and only there: what is wrong and how many, what to do
+   about it, and the field or the pages that settle it. A check that passes stays one line. */
+li.check .body{min-width:0;flex:1}
+li.check .why{margin:.05rem 0 .3rem;font-size:.78rem;line-height:1.4;color:var(--muted)}
+li.check .why .what{color:var(--ink)}
+li.check .fixfield,li.check .body>.dofix{margin:.1rem 0 .4rem}
+li.check .pagejump{margin:0 0 .4rem}
+li.check .caveat{margin-top:0;align-self:center}
 
 /* ---- Middle: the document, and only the document ---- */
 .col-stage{gap:.55rem}
@@ -281,28 +297,20 @@ a.reset{display:inline-block;margin-top:1rem;color:var(--cloth);font-size:.9rem}
 /* The last block on the page: take the document, or start another. */
 .finish{display:flex;flex-direction:column;align-items:stretch;gap:.15rem}
 .finish #dl{text-align:center}
-/* What is still the person's to do, directly above the way out: the left column's report is hidden
-   in a narrow window, and nobody should take the document without having been told what is left. */
-.remaining{margin:0 0 .7rem}
-.remaining h2{font-size:1rem;margin:0 0 .15rem}
-.remaining .verdict{margin:0 0 .35rem;font-size:.82rem;color:var(--muted)}
-.remaining.clear h2{color:var(--pass)}
-.remaining ul{list-style:none;margin:0;padding:0;max-height:min(11rem,24vh);overflow-y:auto}
-.remaining.folded ul{display:none}
-.remaining.folded .verdict{margin-bottom:0}
-.remaining li{border-top:1px solid var(--line)}
-.remaining .left{display:grid;grid-template-columns:1.1rem 1fr;gap:0 .4rem;width:100%;
-  font:inherit;text-align:left;background:none;border:none;color:inherit;padding:.25rem .1rem;
-  border-radius:4px}
-.remaining .left{position:relative}
-.remaining button.left{cursor:pointer}
-.remaining button.left:hover .task{text-decoration:underline}
-.remaining button.left:focus-visible{outline:3px solid var(--stamp);outline-offset:-2px}
-.remaining .mark{color:var(--attention);font-weight:700;text-align:center}
-.remaining .task{font-weight:600;font-size:.88rem}
-.remaining .fixhere{padding:0 0 .45rem 1.5rem}
-.remaining .fixhere .fixfield{margin-top:0}
-.remaining .how{grid-column:2;font-size:.78rem;color:var(--muted)}
+/* One line directly above the way out: how many things still need the person, or that none do.
+   Nobody should take the document without having been told. The detail is in the report, under
+   each check it belongs to, and this line is the way to it. */
+.leftline{margin:0 0 .5rem;font-size:.86rem}
+.leftline.clear{color:var(--pass);font-weight:600}
+.leftline .mark{font-weight:700;margin-right:.35rem}
+.leftline button{font:inherit;display:flex;flex-wrap:wrap;gap:0 .35rem;align-items:baseline;
+  width:100%;background:none;border:none;padding:.15rem .1rem;color:inherit;text-align:left;
+  cursor:pointer;border-radius:4px}
+.leftline button .mark{color:var(--attention);margin:0}
+.leftline button .count{font-weight:600}
+.leftline button .see{margin-left:auto;font-size:.76rem;color:var(--cloth);
+  text-decoration:underline}
+.leftline button:focus-visible{outline:3px solid var(--stamp);outline-offset:1px}
 .finish a.reset{margin-top:.5rem;text-align:center}
 .struct-badge{font-family:var(--mono);font-size:.74rem;text-transform:uppercase;
   letter-spacing:.03em;margin:.2rem 0 .6rem}
@@ -417,8 +425,8 @@ a.reset{display:inline-block;margin-top:1rem;color:var(--cloth);font-size:.9rem}
   }
 
   // Checks whose fix is asked for in the walk itself. They keep their row in the report -- the
-  // rule did not pass and the report says so -- but they get no second block underneath asking
-  // for the same work in a worse place.
+  // rule did not pass and the report says so, with how many are left and the way to the first --
+  // but no field underneath asking for the same work in a worse place.
   var ASKED_IN_THE_WALK={'figures-alternate-text':true};
 
   // ---- State ---------------------------------------------------------------------------------
@@ -476,62 +484,100 @@ a.reset{display:inline-block;margin-top:1rem;color:var(--cloth);font-size:.9rem}
       if(!byGroup[c.group]){ byGroup[c.group]=[]; groups.push(c.group); }
       byGroup[c.group].push(c);
     });
-    var h='<section class="panel report"><h2 id="rep-h">Accessibility report</h2>'+
+    // A redraw replaces every row, so whatever in the report had focus is found again afterwards,
+    // and every field keeps what was typed in it: a rebuild landing while a title is being typed
+    // must not throw the person out of the field or lose what they had typed so far.
+    var active=document.activeElement, held=null, typed={};
+    if(active && host.contains(active)){
+      var row=active.closest? active.closest('li.check') : null;
+      held={id:active.id, check:row? row.getAttribute('data-check') : null};
+    }
+    Array.prototype.slice.call(host.querySelectorAll('.fixfield input')).forEach(function(input){
+      if(input.value) typed[input.id]=input.value;
+    });
+    var h='<section class="panel report"><div class="rephead">'+
+      '<h2 id="rep-h">Accessibility report</h2>'+
+      '<button type="button" class="btn ghost small closerep" id="closerep">Close</button></div>'+
       '<p class="score" id="score">'+esc(scoreText())+'</p>';
     groups.forEach(function(g){
       h+='<div class="group"><h3>'+esc(g)+'</h3><ul class="checks">';
       byGroup[g].forEach(function(c){ h+=checkRow(c); });
       h+='</ul></div>';
     });
-    // Whatever did not pass, with the thing that would fix it, directly under the list it came
-    // from. Two are deliberately not repeated here: reading order, which has the whole right
-    // column, and the pictures needing a description, which are asked for one at a time in the
-    // walk. Both already have a place; a second block asking for the same work is clutter with a
-    // tab stop attached.
-    var open=ed.checks.filter(function(c){
-      return effectiveStatus(c)==='needs-you'
-        && c.action!=='reading-order' && !ASKED_IN_THE_WALK[c.key]; });
-    if(open.length){
-      h+='<div class="group"><h3>Needs you</h3>';
-      open.forEach(function(c){
-        h+='<div class="item" id="item-'+esc(c.key)+'">'+
-          '<div class="title">'+esc(c.title)+'</div>'+
-          '<p class="detail">'+esc(c.detail)+'</p>'+
-          (c.need? '<p class="need">'+esc(c.need)+'</p>':'')+
-          actionFor(c)+'</div>';
-      });
-      h+='</div>';
-    }
     h+=structureBadge(ed.status.structure_ok, ed.status.structure_issues||[])+'</section>';
     host.innerHTML=h;
     wireActions(host);
     // The report's tab stops are its failing checks and nothing else, so that the run from the
     // first "!" to element 1 is exactly as long as the list of things wrong. The controls under
-    // "Needs you" are still reachable -- the "!" row is what takes you to them -- but they are out
+    // a check are still reachable -- its "!" row is what takes you to them -- but they are out
     // of the natural order, because otherwise every one of them stands between the report and the
     // document, and the document is where the work is.
     Array.prototype.slice.call(
-      host.querySelectorAll('.item input, .item button, .item a, .item textarea'))
+      host.querySelectorAll('.check .fixfield input, .check .dofix, .check .jump'))
       .forEach(function(el){ el.tabIndex=-1; });
-    // Activating a failing check takes you to whatever would fix it: the page it is on, with the
-    // middle column turned to it, or the field that sets it.
-    Array.prototype.slice.call(host.querySelectorAll('.check button')).forEach(function(b){
+    // Activating a failing check takes you to whatever would fix it: the first place it applies,
+    // with the middle column turned to it, or the field under the check that sets it.
+    Array.prototype.slice.call(host.querySelectorAll('.check button.where')).forEach(function(b){
       b.addEventListener('click',function(){
-        var page=b.getAttribute('data-goto');
-        if(page){ goToPage(parseInt(page,10)); return; }
-        var item=document.getElementById('item-'+b.getAttribute('data-item'));
-        if(!item){ say('Nothing to do for that one here.'); return; }
-        item.scrollIntoView({block:'nearest'});
-        var field=item.querySelector('input, textarea, button');
-        if(field) field.focus();
+        var key=b.getAttribute('data-need');
+        var task=null;
+        ed.checks.forEach(function(c){ if(c.key===key) task=needOf(c); });
+        if(task && task.go) task.go();
+        else say('Nothing to do for that one here.');
       });
     });
+    document.getElementById('closerep').addEventListener('click', function(){ closeReport(); });
+    if(!host.getAttribute('data-wired')){
+      host.setAttribute('data-wired','1');
+      host.addEventListener('keydown', function(ev){
+        if(ev.key==='Escape' && reportIsOpen()){ ev.preventDefault(); closeReport(); }
+      });
+    }
     // The tick-through plays once, when the report first appears; replayed after every save it was
     // the column flickering in the corner of your eye while you worked.
     if(ed.revealed){
       Array.prototype.slice.call(host.querySelectorAll('li.check')).forEach(function(r){
         r.classList.add('shown'); });
     } else { ed.revealed=true; revealChecks(host); }
+    Object.keys(typed).forEach(function(id){
+      var input=document.getElementById(id);
+      if(input) input.value=typed[id];
+    });
+    if(held){
+      var again=(held.id&&document.getElementById(held.id))||
+        (held.check&&host.querySelector('.check[data-check="'+held.check+'"] button.where'))||
+        host.querySelector('.check button.where')||document.getElementById('closerep');
+      if(again && again.offsetParent) again.focus();
+    }
+  }
+
+  // ---- The report over the page, in a window too narrow to show both --------------------------
+  function reportIsOpen(){
+    var space=document.querySelector('.workspace');
+    return !!space && space.classList.contains('report-open');
+  }
+
+  // Asked for from the line above the download. In a wide window the report is already there and
+  // this only moves to its first open check; in a narrow one it brings the report out first.
+  function openReport(){
+    var space=document.querySelector('.workspace');
+    var host=document.getElementById('report');
+    if(!space || !host) return;
+    space.classList.add('report-open');
+    var first=host.querySelector('.check button.where')||document.getElementById('closerep');
+    if(first){ first.scrollIntoView({block:'nearest'}); first.focus(); }
+  }
+
+  // Put away without moving focus: for a press that goes on to a place in the document.
+  function leaveReport(){
+    var space=document.querySelector('.workspace');
+    if(space) space.classList.remove('report-open');
+  }
+
+  function closeReport(){
+    leaveReport();
+    var back=document.getElementById('tolist')||document.getElementById('dl');
+    if(back) back.focus();
   }
 
   // Counted as the rows are marked: reading order passes once every page has been walked.
@@ -548,27 +594,42 @@ a.reset{display:inline-block;margin-top:1rem;color:var(--cloth);font-size:.9rem}
     var status=effectiveStatus(c);
     var cls=status==='n/a'?'na':status;
     var mark=status==='pass'?'✓':(status==='n/a'?'–':'!');
-    var where=(c.locations&&c.locations.length)? c.locations[0].page : null;
     var label=esc(c.title)+'<span class="visually-hidden">: '+esc(statusWord(status))+'</span>';
     // Every check that did not pass is a tab stop, whether or not it names a page: the walk
     // through the report is the walk through what is wrong, and a failing check you cannot reach
     // by keyboard is one you cannot act on. Passing and not-applicable rows are read, not visited.
     var open=(status!=='pass'&&status!=='n/a');
-    var body=open
-      ? '<button type="button" class="where"'+
-        (where? ' data-goto="'+where+'"' : ' data-item="'+esc(c.key)+'"')+'>'+label+
-        (where? '<span class="at">p. '+where+'</span>' : '')+'</button>'
+    var task=open? needOf(c) : null;
+    var key=esc(c.key);
+    // What the check needs is written under it and nowhere else, and is the button's description,
+    // so a screen reader hears "Title: needs you" and then what to do, as one item.
+    var body=task
+      ? '<div class="body"><button type="button" class="where" data-need="'+key+'"'+
+        ' aria-describedby="why-'+key+'">'+label+
+        '<span class="at">'+(task.page? 'p. '+task.page : '')+'</span></button>'+
+        '<p class="why" id="why-'+key+'">'+whyHtml(task)+'</p>'+
+        (task.walk? '' : actionFor(c))+'</div>'
       : '<span class="name">'+label+'</span>';
-    return '<li class="check '+cls+'" data-check="'+esc(c.key)+'">'+
+    return '<li class="check '+cls+'" data-check="'+key+'">'+
       '<span class="mark" aria-hidden="true">'+mark+'</span>'+body+'</li>';
   }
 
-  // Reading order is the one check whose verdict lives in the browser: it passes when the person
-  // has actually walked every page, which is a thing only the page can know.
+  function whyHtml(task){
+    return '<span class="what">'+esc(task.text)+'.</span>'+
+      (task.how? ' <span class="how">'+esc(task.how)+'</span>' : '');
+  }
+
+  // Two verdicts live in the browser. Reading order passes when the person has actually walked
+  // every page, which is a thing only the page can know. And a tag tree that failed Rebind's own
+  // structure check is not a pass for "Tagged PDF", whatever the file's flags say: that check is
+  // where the failure is explained, since no rule of Adobe's is named for it.
   function effectiveStatus(c){
     if(c.key==='logical-reading-order') return allPagesWalked()? 'pass' : 'manual';
+    if(c.key==='tagged-pdf' && c.status==='pass' && structureFailed()) return 'needs-you';
     return c.status;
   }
+
+  function structureFailed(){ return !!ed.status && !ed.status.structure_ok; }
 
   function allPagesWalked(){
     return ed.pageList.length>0 && ed.pageList.every(function(p){ return ed.walked[p]; });
@@ -578,27 +639,15 @@ a.reset{display:inline-block;margin-top:1rem;color:var(--cloth);font-size:.9rem}
     return ed.pageList.filter(function(p){ return ed.walked[p]; }).length;
   }
 
-  // Called whenever a page is tabbed into. Only the two places that show reading order are
-  // repainted -- redrawing the whole report would replay its tick-through animation on every page
-  // turn, and redrawing the right column would discard half-typed descriptions.
+  // Called whenever a page is tabbed into. Only the places that show reading order are repainted:
+  // the count under its check and the line above the download, each in place, so nothing that has
+  // focus is replaced. Redrawing the right column would discard half-typed descriptions.
   function noteWalked(page){
     if(ed.walked[page]) return;
     ed.walked[page]=true;
-    var check=null;
-    ed.checks.forEach(function(c){ if(c.key==='logical-reading-order') check=c; });
-    if(!check) return;
-    var row=document.querySelector('.check[data-check="logical-reading-order"]');
-    if(row){
-      var done=allPagesWalked();
-      row.className='check '+(done?'pass':'manual')+' shown';
-      var mark=row.querySelector('.mark');
-      if(mark) mark.textContent=done?'✓':'!';
-    }
     var progress=document.getElementById('roprogress');
     if(progress) progress.textContent=readingOrderProgress();
-    var score=document.getElementById('score');
-    if(score) score.textContent=scoreText();
-    drawRemaining();
+    refreshNeeds();
     if(allPagesWalked()) say('Every page walked — reading order checked off.');
   }
 
@@ -646,63 +695,87 @@ a.reset{display:inline-block;margin-top:1rem;color:var(--cloth);font-size:.9rem}
       // Last on the page, and last in the tab order, because they are what you do when the work is
       // finished. Taking the document is the second-to-last stop and starting over is the last:
       // nobody should reach "do another document" without passing the download first.
-      '<section class="panel finish"><div class="remaining" id="remaining"></div>'+
+      '<section class="panel finish"><p class="leftline" id="leftline"></p>'+
       '<a class="btn primary" id="dl" href="/jobs/'+ed.id+'/pdf" download>Download PDF</a>'+
       '<a class="reset" href="/">Do another document</a></section>';
     host.innerHTML=h;
-    ed.remainingSig=null;
-    drawRemaining();
+    ed.leftSig=null;
+    // The report was drawn before the pages and the saved corrections had arrived: its counts
+    // (pages to walk, pictures to describe) are brought up to date now that they have.
+    refreshNeeds();
   }
 
   // ---- What is still the person's to do -------------------------------------------------------
-  // Everything between this document and a pass, as things to do rather than rules that failed:
-  // each with how many, in plain words, and a press that takes you to the first of them. The
-  // report on the left says which checks did not pass; this says what to do about it, and it is
-  // the last thing before the download.
-  function remaining(){
-    var out=[];
-    var pictures=ed.figures.filter(function(f){ return !ed.alts[f.id] && !ed.removed[f.id]; });
-    if(pictures.length){
+  // What one check needs from the person, as a thing to do rather than a rule that failed: how
+  // many, in plain words, what to do about it, and a press (`go`) that takes you to the first of
+  // them. It is written under the check in the report. Null for a check that needs nothing.
+  function undescribed(){
+    return ed.figures.filter(function(f){ return !ed.alts[f.id] && !ed.removed[f.id]; });
+  }
+
+  function needOf(c){
+    var status=effectiveStatus(c);
+    if(status!=='needs-you' && status!=='manual') return null;
+    if(c.key==='logical-reading-order'){
+      // Before the pages have arrived there is nothing to count them by.
+      var unwalked=ed.pageList.filter(function(p){ return !ed.walked[p]; });
+      var first=unwalked.length? unwalked[0] : 1;
+      return {key:c.key, walk:true, page:first,
+        text:'Check the reading order of '+(!unwalked.length? 'every page' :
+          unwalked.length+(unwalked.length===1?' page':' pages')),
+        how:'Tab through each page: the numbers are the order a screen reader reads in.',
+        go:function(){ leaveReport(); goToPage(first); }};
+    }
+    if(ASKED_IN_THE_WALK[c.key] && ed.figures.length){
+      var pictures=undescribed();
+      // The last picture has just been described or set aside, and the rebuild that will tick
+      // this check has not landed yet: nothing is left to do, so nothing is asked.
+      if(!pictures.length) return {key:c.key, walk:true, settled:true, page:null,
+        text:'Every picture is described or set aside',
+        how:'This is checked off as soon as your changes are saved.',
+        go:function(){ say('Every picture is described or set aside.'); }};
       var notRead=ed.artifact&&ed.artifact.key? ', or press '+ed.artifact.key+
         ' on one that is only decoration' : '';
-      out.push({text:'Describe '+pictures.length+(pictures.length===1?' picture':' pictures'),
+      return {key:c.key, walk:true, page:pictures[0].page,
+        text:'Describe '+pictures.length+(pictures.length===1?' picture':' pictures'),
         how:'A screen reader passes over a picture with no description. Type what each shows'+
           notRead+'.',
-        go:function(){ goToPage(pictures[0].page); focusBox(pictures[0].id); }});
+        go:function(){ leaveReport(); goToPage(pictures[0].page); focusBox(pictures[0].id); }};
     }
-    var unwalked=ed.pageList.filter(function(p){ return !ed.walked[p]; });
-    if(unwalked.length){
-      out.push({text:'Check the reading order of '+unwalked.length+
-          (unwalked.length===1?' page':' pages'),
-        how:'Tab through each page: the numbers are the order a screen reader reads in.',
-        go:function(){ goToPage(unwalked[0]); }});
+    var page=(c.locations&&c.locations.length)? c.locations[0].page : null;
+    // What is wrong in the report's own words -- "4 tables have rows with differing numbers of
+    // cells" -- rather than the name of Adobe's rule for it ("Regularity").
+    var wrong=(c.detail||'').split(/\.\s/)[0].replace(/\.$/,'');
+    var how=c.need||'';
+    if(c.key==='tagged-pdf' && structureFailed()){
+      var issues=(ed.status.structure_issues||[]).join(', ');
+      if(issues) issues=issues.charAt(0).toUpperCase()+issues.slice(1)+'.';
+      if(c.status==='pass'){ wrong='The tags did not pass the structure check'; how=issues; }
+      else how=(how? how+' ' : '')+issues;
     }
+    return {key:c.key, page:page, text:wrong||c.title, how:how,
+      go:function(){
+        if(page){ leaveReport(); goToPage(page); return; }
+        // The field or button that settles it is under the check itself.
+        var row=document.querySelector('.check[data-check="'+c.key+'"]');
+        var field=row? row.querySelector('.fixfield input, .dofix') : null;
+        if(field && field.offsetParent){
+          field.scrollIntoView({block:'nearest'}); field.focus(); return;
+        }
+        say(c.title+': '+(how||c.detail));
+      }};
+  }
+
+  // Everything between this document and a pass, in the report's order.
+  function remaining(){
+    var out=[], structure=false;
     ed.checks.forEach(function(c){
-      var status=effectiveStatus(c);
-      if(status!=='needs-you' && status!=='manual') return;
-      if(c.key==='logical-reading-order' || ASKED_IN_THE_WALK[c.key]) return;
-      var page=(c.locations&&c.locations.length)? c.locations[0].page : null;
-      // What is wrong in the report's own words -- "4 tables have rows with differing numbers of
-      // cells" -- rather than the name of Adobe's rule for it ("Regularity").
-      var wrong=(c.detail||'').split(/\.\s/)[0].replace(/\.$/,'');
-      out.push({text:wrong||c.title, how:c.need||'', key:c.key,
-        go:function(){
-          if(page){ goToPage(page); return; }
-          var item=document.getElementById('item-'+c.key);
-          var field=item? item.querySelector('input, textarea, button') : null;
-          if(field && field.offsetParent){
-            item.scrollIntoView({block:'nearest'}); field.focus(); return;
-          }
-          // The field that sets it is in the report, which a narrow window does not show: it is
-          // offered here instead, under its own row.
-          if(!actionFor(c,'here')){ say(c.title+': '+(c.need||c.detail)); return; }
-          ed.fixHere=c.key;
-          drawRemaining();
-          var here=document.querySelector('#remaining .fixhere input, #remaining .fixhere button');
-          if(here) here.focus();
-        }});
+      var task=needOf(c);
+      if(c.key==='tagged-pdf' && task) structure=true;
+      if(task && !task.settled) out.push(task);
     });
-    if(ed.status && !ed.status.structure_ok){
+    // A report with no "Tagged PDF" check still has to say the structure check failed.
+    if(structureFailed() && !structure){
       out.push({text:'The tags did not pass the structure check',
         how:(ed.status.structure_issues||[]).join(', '), go:null});
     }
@@ -712,89 +785,97 @@ a.reset{display:inline-block;margin-top:1rem;color:var(--cloth);font-size:.9rem}
   function remainingSummary(left){
     if(!left.length) return 'Nothing is left for you: every check passes.';
     return (left.length===1? 'One thing still needs you: ' : left.length+' things still need you: ')+
-      left.map(function(t){ return t.text; }).join('; ')+'.';
+      left.map(function(t){ return t.text; }).join('; ')+
+      '. Each is explained under its check in the accessibility report.';
   }
 
-  function drawRemaining(){
-    var host=document.getElementById('remaining');
+  // The one line above the download: how many things are left, as the way to the first of them,
+  // or that none are. Redrawn only when the count changes, so focus on it is not disturbed by
+  // every edit.
+  function drawLeft(){
+    var host=document.getElementById('leftline');
     if(!host) return;
-    var left=remaining();
-    var signature=JSON.stringify([ed.fixHere||'', left.map(function(t){
-      return [t.text, t.how]; })]);
-    if(signature===ed.remainingSig) return;     // nothing changed: keep focus where it is
-    var held=document.activeElement&&host.contains(document.activeElement)
-      ? document.activeElement.getAttribute('data-left') : null;
-    ed.remainingSig=signature;
-    if(!left.length){
-      host.className='remaining clear'+(host.classList.contains('folded')?' folded':'');
-      host.innerHTML='<h2>Nothing is left for you</h2>'+
-        '<p class="verdict">Every check passes. The PDF is ready to download.</p>';
+    var count=remaining().length;
+    if(count===ed.leftSig) return;
+    var held=host.contains(document.activeElement);
+    ed.leftSig=count;
+    if(!count){
+      host.className='leftline clear';
+      host.innerHTML='<span class="mark" aria-hidden="true">✓</span>'+
+        'Every check passes. The PDF is ready.';
+      if(held){ var dl=document.getElementById('dl'); if(dl) dl.focus(); }
       return;
     }
-    host.className='remaining'+(host.classList.contains('folded')?' folded':'');
-    var h='<h2>Still needs you</h2><p class="verdict">'+
-      (left.length===1? 'One thing stands' : left.length+' things stand')+
-      ' between this PDF and a pass.</p><ul>';
-    left.forEach(function(t,i){
-      // Only the first is spelled out, as the thing to do next: the column is shared with the
-      // element being worked on, and four explanations left no room to write a description in.
-      // The rest keep theirs for a screen reader and on hover.
-      var body='<span class="mark" aria-hidden="true">!</span><span class="task">'+esc(t.text)+
-        '</span>'+(t.how? '<span class="'+(i===0?'how':'visually-hidden')+'">'+
-        (i===0?'':' ')+esc(t.how)+'</span>' : '');
-      var tip=(i>0&&t.how)? ' title="'+esc(t.how)+'"' : '';
-      h+='<li>'+(t.go? '<button type="button" class="left" data-left="'+i+'"'+tip+'>'+body+
-                        '</button>'
-                      : '<div class="left"'+tip+'>'+body+'</div>');
-      if(t.key && t.key===ed.fixHere){
-        var check=ed.checks.filter(function(c){ return c.key===t.key; })[0];
-        h+='<div class="fixhere">'+actionFor(check,'here')+'</div>';
-      }
-      h+='</li>';
+    host.className='leftline';
+    host.innerHTML='<button type="button" id="tolist">'+
+      '<span class="mark" aria-hidden="true">!</span><span class="count">'+
+      (count===1? '1 thing still needs you' : count+' things still need you')+'</span>'+
+      '<span class="see">See the report</span></button>';
+    var button=document.getElementById('tolist');
+    button.addEventListener('click', openReport);
+    if(held) button.focus();
+  }
+
+  // Brings what is written under each open check up to date with what the person has done since
+  // the report was drawn -- a page walked, a picture described -- by changing the words in place,
+  // so nothing that has focus is replaced. Only when a check opens or closes is the report redrawn
+  // (and that puts focus back where it was).
+  function refreshNeeds(){
+    var redraw=false;
+    ed.checks.forEach(function(c){
+      var row=document.querySelector('.check[data-check="'+c.key+'"]');
+      if(!row) return;
+      var task=needOf(c);
+      var why=row.querySelector('.why');
+      if(!!task!==!!why || !row.classList.contains(statusClass(c))){ redraw=true; return; }
+      if(!task) return;
+      var words=whyHtml(task);
+      if(why.innerHTML!==words) why.innerHTML=words;
+      var at=row.querySelector('.at');
+      var page=task.page? 'p. '+task.page : '';
+      if(at && at.textContent!==page) at.textContent=page;
     });
-    host.innerHTML=h+'</ul>';
-    wireActions(host);
-    Array.prototype.slice.call(host.querySelectorAll('button.left')).forEach(function(b){
-      b.addEventListener('click', function(){
-        var task=remaining()[parseInt(b.getAttribute('data-left'),10)];
-        if(task && task.go) task.go();
-      });
-    });
-    if(held!==null){
-      var again=host.querySelector('button.left[data-left="'+held+'"]')||
-        host.querySelector('button.left');
-      if(again) again.focus();
-    }
+    if(redraw && document.getElementById('report')) drawReport();
+    var score=document.getElementById('score');
+    if(score) score.textContent=scoreText();
+    drawLeft();
+  }
+
+  function statusClass(c){
+    var status=effectiveStatus(c);
+    return status==='n/a'? 'na' : status;
   }
 
   // Every open item gets a control. A fix Rebind can perform is a button; a fault that can only
   // be corrected by retagging gets the buttons that take you to it. Nothing is reported without
   // a way to act on it -- an issue with no route to a fix is just a complaint.
-  function actionFor(c, where){
+  function actionFor(c){
     // Describing a picture is not done here. It is asked for in the walk, on the picture itself,
     // at the moment you reach it -- so what the report offers is the way into the walk at the page
     // that needs it, not a second place to type the same descriptions from a list of thumbnails.
-    if(c.action==='set-title') return renderFixField(c, 'A short, meaningful title', where);
-    if(c.action==='set-language') return renderFixField(c, 'e.g. en, en-GB, fr', where);
+    if(c.action==='set-title') return renderFixField(c, 'A short, meaningful title');
+    if(c.action==='set-language') return renderFixField(c, 'e.g. en, en-GB, fr');
     if(c.action==='strip-scripts') return renderFixButton(c, 'Remove the scripts');
     return renderGoto(c);
   }
 
+  // The check itself goes to the first page. The rest are offered only when there is more than
+  // one, and by number alone: a row of "Show me" buttons under every check was most of the
+  // report's height.
   function renderGoto(c){
-    if(!c.locations || !c.locations.length) return '';
+    if(!c.locations || c.locations.length<2) return '';
     var out='<div class="pagejump">';
-    c.locations.slice(0,24).forEach(function(loc){
+    c.locations.slice(0,12).forEach(function(loc){
       out+='<button type="button" class="btn ghost small jump" data-page="'+esc(loc.page)+
-        '">Show me · p. '+esc(loc.page)+'</button>';
+        '" aria-label="Show page '+esc(loc.page)+'">p. '+esc(loc.page)+'</button>';
     });
-    if(c.locations.length>24){ out+='<span class="caveat">…and '+(c.locations.length-24)+
-      ' more pages.</span>'; }
+    if(c.locations.length>12){ out+='<span class="caveat">and '+(c.locations.length-12)+
+      ' more</span>'; }
     return out+'</div>';
   }
 
-  // `where` keeps the ids apart when the same field is also offered beside the download.
-  function renderFixField(c, placeholder, where){
-    var id=(where||'fix')+'-'+esc(c.key);
+  function renderFixField(c, placeholder){
+    var id='fix-'+esc(c.key);
     return '<div class="fixfield"><input type="text" id="'+id+'" '+
       'aria-label="'+esc(c.title)+'" placeholder="'+esc(placeholder)+'">'+
       '<button type="button" class="btn small dofix" data-fix="'+esc(c.action)+'" '+
@@ -802,8 +883,8 @@ a.reset{display:inline-block;margin-top:1rem;color:var(--cloth);font-size:.9rem}
   }
 
   function renderFixButton(c, label){
-    return '<button type="button" class="btn small dofix" data-fix="'+esc(c.action)+'" '+
-      'style="margin-top:.5rem">'+esc(label)+'</button>';
+    return '<button type="button" class="btn small dofix" data-fix="'+esc(c.action)+'">'+
+      esc(label)+'</button>';
   }
 
   function applyFix(fix, value){
@@ -831,8 +912,19 @@ a.reset{display:inline-block;margin-top:1rem;color:var(--cloth);font-size:.9rem}
         applyFix(b.getAttribute('data-fix'), input? input.value.trim() : '');
       });
     });
+    // Enter in a field sets it: the Set button is out of the tab order (see drawReport), so the
+    // keyboard needs a way to finish that does not go through it.
+    Array.prototype.slice.call(root.querySelectorAll('.fixfield input')).forEach(function(input){
+      input.addEventListener('keydown', function(ev){
+        if(ev.key!=='Enter') return;
+        ev.preventDefault();
+        var set=root.querySelector('.dofix[data-field="'+input.id+'"]');
+        if(set) set.click();
+      });
+    });
     Array.prototype.slice.call(root.querySelectorAll('.jump')).forEach(function(b){
       b.addEventListener('click', function(){
+        leaveReport();
         goToPage(parseInt(b.getAttribute('data-page'),10));
       });
     });
@@ -853,7 +945,7 @@ a.reset{display:inline-block;margin-top:1rem;color:var(--cloth);font-size:.9rem}
   var saveTimer=null, saving=false, pending=false;
 
   function applyEdits(){
-    drawRemaining();
+    refreshNeeds();
     if(saveTimer) clearTimeout(saveTimer);
     setSaveState('Saving…', true);
     saveTimer=setTimeout(sendEdits, 900);
@@ -905,7 +997,7 @@ a.reset{display:inline-block;margin-top:1rem;color:var(--cloth);font-size:.9rem}
       refreshFocused();
       var progress=document.getElementById('roprogress');
       if(progress) progress.textContent=readingOrderProgress();
-      drawRemaining();
+      refreshNeeds();
       setSaveState('All changes saved', false);
       if(pending) sendEdits();
     }).catch(function(){ setSaveState('All changes saved', false); });
@@ -1776,10 +1868,6 @@ a.reset{display:inline-block;margin-top:1rem;color:var(--cloth);font-size:.9rem}
   function setKeysCollapsed(collapsed){
     var keys=document.getElementById('keys');
     if(keys) keys.classList.toggle('folded', !!collapsed);
-    // The list of what is left folds away with them, down to its count: a description is being
-    // written, and the box to write it in needs the room more.
-    var left=document.getElementById('remaining');
-    if(left) left.classList.toggle('folded', !!collapsed);
   }
 
   // The next element in the walk, carrying on to the next page at the end of this one -- what Tab
