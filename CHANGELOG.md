@@ -4,6 +4,21 @@ What changed in each release, newest first. Each entry is a summary; the full no
 [releases page](https://github.com/tfscharff/rebind/releases). Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## 1.14.0 (2026-12-01)
+
+- **Still needs you** is gone as a block of its own. What each check needs from you is now in the
+  accessibility report, under the check marked `!`: what is wrong, how many, how to fix it, and
+  its field or button. The check's name takes you to the first place it applies. One line stays
+  above the download: how many things are left, or that every check passes.
+- In a narrow window that line opens the report over the page; **Close** or `Esc` puts it away.
+- The block at the foot of the report that repeated every open check is removed.
+- A small-caps font is no longer taken for one that mislabels its glyphs. A name set in small
+  capitals had been read as unknown symbols, and the report had asked for formulas to be
+  described on pages with none.
+- A title or language being typed in the report is kept when the report redraws, and `Enter` in
+  the field sets it.
+- If the tags fail Rebind's own structure check, **Tagged PDF** is marked `!` and says what failed.
+
 ## 1.13.2 (2026-11-24)
 
 - An image a file draws twice in the same place is one picture; it had been listed, described
