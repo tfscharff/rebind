@@ -40,10 +40,39 @@ def _font_program(lies: dict[int, str]) -> tuple[bytes, list[int]]:
     return out.getvalue(), widths
 
 
-def _pdf(path: Path, lies: dict[int, str], text: bytes) -> Path:
+def _small_caps_program() -> tuple[bytes, list[int]]:
+    """DejaVu Serif as a small-caps font: each lowercase letter draws its capital, made smaller,
+    and is still labelled as the lowercase letter -- which is what a small-caps font is."""
+    from fontTools.pens.transformPen import TransformPen
+    from fontTools.pens.ttGlyphPen import TTGlyphPen
+
+    font = TTFont(str(FONT_DIR / "DejaVuSerif.ttf"))
+    cmap, glyphs, shrink = font.getBestCmap(), font.getGlyphSet(), 0.72
+    for ch in "abcdefghijklmnopqrstuvwxyz":
+        lower, upper = cmap[ord(ch)], cmap[ord(ch.upper())]
+        pen = TTGlyphPen(None)
+        glyphs[upper].draw(TransformPen(pen, (shrink, 0, 0, shrink, 0, 0)))
+        small = pen.glyph()
+        small.recalcBounds(font["glyf"])
+        font["glyf"][lower] = small
+        font["hmtx"][lower] = (round(font["hmtx"][upper][0] * shrink), small.xMin)
+    scale = 1000 / font["head"].unitsPerEm
+    widths = []
+    for code in range(32, 256):
+        try:
+            glyph = cmap.get(ord(bytes([code]).decode("cp1252")))
+        except UnicodeDecodeError:
+            glyph = None
+        widths.append(round(font["hmtx"][glyph][0] * scale) if glyph else 0)
+    out = io.BytesIO()
+    font.save(out)
+    return out.getvalue(), widths
+
+
+def _pdf(path: Path, lies: dict[int, str], text: bytes, program=None) -> Path:
     pdf = pikepdf.new()
     page = pdf.add_blank_page(page_size=(400, 200))
-    data, widths = _font_program(lies)
+    data, widths = program or _font_program(lies)
     program = pdf.make_stream(data)
     descriptor = pdf.make_indirect(Dictionary(
         Type=Name.FontDescriptor, FontName=Name("/ABCDEF+Liar"), Flags=32,
@@ -112,6 +141,30 @@ def test_an_honest_font_is_left_alone(tmp_path):
     assert corrections(source) == {}
     text = " ".join(ln.text for page in extract_pages(source) for ln in page.lines)
     assert "Honest words: plus + equals = and q z D." in text
+
+
+def test_a_small_caps_font_is_not_a_liar(tmp_path):
+    # A real book review set its author line in a small-caps font. Its lowercase letters draw
+    # small capitals, which look nothing like "a", "d" or "t", so the font was called a liar, most
+    # of the name was read as unknown symbols, and the report asked for formulas to be described
+    # on pages that have none. A small capital under a lowercase letter is the font telling the
+    # truth.
+    words = b"Edited by the late Henrietta Delaney"
+    source = _pdf(tmp_path / "smallcaps.pdf", {}, words, program=_small_caps_program())
+    assert corrections(source) == {}
+    text = " ".join(ln.text for page in extract_pages(source) for ln in page.lines)
+    assert words.decode() in text and UNKNOWN not in text
+
+
+def test_small_caps_are_not_reported_as_unreadable_symbols(tmp_path):
+    from rebind.checklist import PASS, build_checklist
+    from rebind.remediate import remediate
+
+    source = _pdf(tmp_path / "smallcaps.pdf", {}, b"Edited by the late Henrietta Delaney",
+                  program=_small_caps_program())
+    done = remediate(source, tmp_path / "out.pdf")
+    checks = {c["title"]: c for c in build_checklist(done.pdf_path, page_count=done.page_count)}
+    assert checks["Unreadable symbols"]["status"] == PASS
 
 
 def test_one_odd_glyph_does_not_make_a_font_a_liar(tmp_path):

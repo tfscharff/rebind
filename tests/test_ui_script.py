@@ -108,8 +108,11 @@ def test_tabbing_off_the_end_of_a_page_carries_on_to_the_next():
 
 def test_clicking_a_failing_check_goes_to_it_in_the_document():
     script = _script()
-    assert "data-goto=" in script
-    assert "goToPage(parseInt(page,10))" in script
+    report = script[script.index("function drawReport("):script.index("function reportIsOpen(")]
+    assert "task=needOf(c)" in report and "if(task && task.go) task.go();" in report
+    need = script[script.index("function needOf("):script.index("function remaining(")]
+    assert "goToPage(page)" in need and "goToPage(first)" in need
+    assert "goToPage(pictures[0].page); focusBox(pictures[0].id);" in need
 
 
 def test_the_run_from_the_report_to_the_document_is_only_what_is_wrong():
@@ -120,8 +123,11 @@ def test_the_run_from_the_report_to_the_document_is_only_what_is_wrong():
     # Every failing check is reachable, whether or not it names a page; passes are not stops.
     assert "var open=(status!=='pass'&&status!=='n/a');" in script
     # ...and nothing else in the report is.
-    assert ".item input, .item button, .item a, .item textarea" in script
+    assert "'.check .fixfield input, .check .dofix, .check .jump'" in script
     assert "el.tabIndex=-1;" in script
+    # A field out of the tab order still has to be finished from the keyboard: Enter sets it.
+    actions = script[script.index("function wireActions("):script.index("function stripArtifacts(")]
+    assert "if(ev.key!=='Enter') return;" in actions and "set.click()" in actions
     # The header holds the save state and nothing you can tab to.
     header = script[script.index("function drawHeader("):script.index("function setSaveState(")]
     assert "id=\"dl\"" not in header and "reset" not in header
@@ -352,18 +358,70 @@ def test_page_up_and_page_down_turn_the_page():
     assert "<b>PgUp</b> <b>PgDn</b> turn the page" in script
 
 
-def test_what_still_needs_the_person_is_listed_above_the_download():
+def test_what_still_needs_the_person_is_counted_above_the_download():
     # Ten real documents went through with no descriptions typed and eight came out short of
-    # WCAG 1.1.1, and the page said "Your accessible PDF is ready." What is left for the person is
-    # now listed -- as things to do, with how many -- as the last thing before the download.
+    # WCAG 1.1.1, and the page said "Your accessible PDF is ready." What is left for the person
+    # was then listed above the download, which took too much of the column. It is now one line
+    # there -- how many things, or that none are left -- and the detail is in the report.
     page = index_html()
     script = _script()
     assert "accessible PDF is ready" not in page
-    assert page.index('id="remaining"') < page.index('id="dl"')
-    for name in ("remaining", "remainingSummary", "drawRemaining"):
+    assert "Still needs you" not in page and 'id="remaining"' not in page
+    assert page.index('id="leftline"') < page.index('id="dl"')
+    for name in ("needOf", "remaining", "remainingSummary", "drawLeft", "refreshNeeds"):
         assert re.search(rf"function\s+{name}\s*\(", script), name
-    # Kept current as the person works: after a page is walked, an edit, and a rebuild.
-    assert script.count("drawRemaining();") >= 4
+    line = script[script.index("function drawLeft("):script.index("function refreshNeeds(")]
+    assert "Every check passes. The PDF is ready." in line
+    assert "things still need you" in line and "addEventListener('click', openReport)" in line
+    # Kept current as the person works: after the editor loads, a page is walked, an edit, and a
+    # rebuild.
+    assert script.count("refreshNeeds();") >= 4
+    # Said aloud when the document opens, as before.
+    assert "say('Done. '+remainingSummary(remaining()));" in script
+
+
+def test_what_a_check_needs_is_written_under_it_in_the_report():
+    # The detail the list above the download used to give -- what is wrong and how many, what to
+    # do, the press that goes to the first one -- is under the check marked "!" that it belongs
+    # to, and under no check that passes.
+    script = _script()
+    row = script[script.index("function checkRow("):script.index("function whyHtml(")]
+    assert "var task=open? needOf(c) : null;" in row
+    assert "'<p class=\"why\" id=\"why-'+key+'\">'+whyHtml(task)+'</p>'" in row
+    # Read with its item: the detail is the button's description.
+    assert "' aria-describedby=\"why-'+key+'\">'" in row
+    assert ": '<span class=\"name\">'+label+'</span>';" in row, "a passing check stays one line"
+    need = script[script.index("function needOf("):script.index("function remaining(")]
+    # Pictures, under the figures check; pages not walked, under reading order.
+    assert "'Describe '+pictures.length" in need and "ASKED_IN_THE_WALK[c.key]" in need
+    assert "'Check the reading order of '" in need and "c.key==='logical-reading-order'" in need
+    # The old "Needs you" block at the foot of the report is gone with the panel: one place each.
+    assert "<h3>Needs you</h3>" not in script
+
+
+def test_a_failed_structure_check_is_explained_under_tagged_pdf():
+    # It is not one of Adobe's rules, so it had no row: only the list above the download said it.
+    # A tag tree that fails the structure check is not a pass for "Tagged PDF".
+    script = _script()
+    status = script[script.index("function effectiveStatus("):script.index("function allPagesWalked(")]
+    assert "c.key==='tagged-pdf' && c.status==='pass' && structureFailed()" in status
+    need = script[script.index("function needOf("):script.index("function remaining(")]
+    assert "wrong='The tags did not pass the structure check'; how=issues;" in need
+    left = script[script.index("function remaining("):script.index("function remainingSummary(")]
+    assert "structureFailed() && !structure" in left, "still said when there is no such check"
+
+
+def test_the_report_keeps_focus_and_typing_when_it_is_redrawn():
+    # A rebuild lands whenever it lands. Replacing the rows under someone typing a title put focus
+    # back at the top of the page and threw the title away.
+    script = _script()
+    report = script[script.index("function drawReport("):script.index("function reportIsOpen(")]
+    assert "if(active && host.contains(active)){" in report
+    assert "if(input.value) typed[input.id]=input.value;" in report
+    assert "if(input) input.value=typed[id];" in report and "again.focus()" in report
+    # Counts change in place, so a page walked or a picture described redraws nothing.
+    refresh = script[script.index("function refreshNeeds("):script.index("function statusClass(")]
+    assert "if(why.innerHTML!==words) why.innerHTML=words;" in refresh
 
 
 def test_a_narrow_window_really_does_hide_the_report():
@@ -375,14 +433,24 @@ def test_a_narrow_window_really_does_hide_the_report():
         ".col-report{display:none}")
 
 
-def test_a_fix_set_in_the_report_is_offered_beside_the_download_when_the_report_is_hidden():
+def test_the_report_opens_over_the_page_when_the_window_is_too_narrow_to_show_it():
     # A narrow window hides the report, and with it the only fields that set a title or a
-    # language: "Still needs you" could say what to do and nothing more. The field now opens
-    # under its own row there, with an id of its own so the two never collide.
+    # language, and now everything a check needs. The line above the download brings the report
+    # out over the page; Close or Esc puts it away, and so does a press that goes to a page.
+    page = index_html()
     script = _script()
-    assert "ed.fixHere=c.key" in script
-    assert "actionFor(check,'here')" in script
-    assert "(where||'fix')+'-'+esc(c.key)" in script
-    # Each list wires its own controls: wired document-wide, a second list fired every fix twice.
+    assert ".workspace.report-open .col-report{display:flex;position:fixed" in page
+    assert page.index(".col-report{display:none}") < page.index(
+        ".workspace.report-open .col-report{display:flex")
+    # Close shows only on the report that is over the page, and by a rule strong enough to beat
+    # the one that hides it: written with equal weight, the later rule won and it never showed.
+    assert ".report .closerep{display:none}" in page
+    assert ".workspace.report-open .report .closerep{display:inline-flex}" in page
+    for name in ("openReport", "leaveReport", "closeReport", "reportIsOpen"):
+        assert re.search(rf"function\s+{name}\s*\(", script), name
+    assert "if(ev.key==='Escape' && reportIsOpen()){ ev.preventDefault(); closeReport(); }" in script
+    need = script[script.index("function needOf("):script.index("function remaining(")]
+    assert need.count("leaveReport(); goToPage(") == 3
+    # Controls are wired per list: wired document-wide, a second list fired every fix twice.
     assert "document.querySelectorAll('.dofix')" not in script
     assert "Widen the window" not in script

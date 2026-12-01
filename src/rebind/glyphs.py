@@ -55,6 +55,8 @@ LYING_ALONE = 0.15
 # A glyph is identified only when its best match scores this, this far clear of the next one.
 IDENTIFIED = 0.65
 IDENTIFIED_MARGIN = 0.15
+# A small capital is shorter than the capital it is drawn from: under this much of its height.
+SMALL_CAP_BELOW = 0.95
 
 # Characters a glyph may be identified as, and so must be told apart from.
 CANDIDATES = (
@@ -132,6 +134,36 @@ def _score(glyph, ch: str) -> float | None:
     """How much `glyph` looks like `ch`, or None when no reference typeface has `ch`."""
     references = _reference(ch)
     return max(_similarity(glyph, ref) for ref in references) if references else None
+
+
+def _small_cap_score(glyph, ch: str) -> float | None:
+    """How much `glyph` looks like a small capital of the lowercase letter `ch`: the capital's
+    shape, shorter than the capital, standing on the same line. None when `ch` has no capital of
+    its own or the glyph is not shorter than it.
+
+    A small-caps font draws "a" as a small "A" and is right to call it "a". Scored against the
+    lowercase letter alone, most of such a font looked like a lie: a real review's author line came
+    out as unknown symbols, and the report asked for formulas on pages that had none."""
+    capital = ch.upper()
+    if not ch.islower() or len(capital) != 1 or capital == ch:
+        return None
+    vector, aspect, height, centre = glyph
+    best = None
+    for ref_vector, ref_aspect, ref_height, ref_centre in _reference(capital):
+        if height >= SMALL_CAP_BELOW * ref_height:
+            continue
+        foot, ref_foot = centre + height / 2, ref_centre + ref_height / 2
+        score = float(vector @ ref_vector) * float(
+            np.exp(-abs(np.log(aspect / ref_aspect))) * np.exp(-3 * abs(foot - ref_foot)))
+        best = score if best is None else max(best, score)
+    return best
+
+
+def _claim_score(glyph, claim: str) -> float | None:
+    """How well `glyph` bears out the character its font claims, as itself or as its small
+    capital."""
+    scores = [s for s in (_score(glyph, claim), _small_cap_score(glyph, claim)) if s is not None]
+    return max(scores) if scores else None
 
 
 def _used_codes(pdf) -> dict[tuple, tuple]:
@@ -353,7 +385,7 @@ def _font_corrections(name: str, codes, features, objgen, claims) -> dict[tuple[
         if claim.startswith("(cid:"):
             evidence[code] = 0.0
         elif len(claim) == 1:
-            score = _score(glyph, claim)
+            score = _claim_score(glyph, claim)
             if score is not None:
                 evidence[code] = score
     if not evidence:
