@@ -22,7 +22,7 @@ quotes, marginalia, OCR, and image restoration. Only the column-block region typ
 Layout analysis and reading order operate on *positioned text regions*, which both the born-digital
 and scanned branches produce. The born-digital spine already emits positioned lines and already
 *flags* multi-column pages without reconstructing them, so this slice needs no CV or OCR stack, is
-testable against samples we hold today (the 1905 Wheaton Bulletin is multi-column; a sample
+testable against samples we hold today (a 1905 college bulletin is multi-column; a sample
 thesis is a real long single-column document), and immediately upgrades the shipping output. It also
 builds the reading-order interface that OCR will plug into, satisfying the governing design's
 principle of designing interfaces against something real.
@@ -139,7 +139,7 @@ third-party scans in a public repo). Fixtures are generated with WeasyPrint at t
    bytes (ADR 0003).
 4. **Determinism.** Identical input yields an identical region tree and reading order.
 5. **veraPDF gate** on the generated output, reusing `validate.py`.
-6. **Real-sample smoke**, run manually and never in CI: the 1905 Wheaton Bulletin converts with sane
+6. **Real-sample smoke**, run manually and never in CI: the 1905 college bulletin converts with sane
    reading order. This is where heuristic tuning happens; it lives outside the repository.
 
 ### 6.1 What the suite does not prove

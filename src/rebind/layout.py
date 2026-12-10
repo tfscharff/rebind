@@ -15,7 +15,7 @@ from .extract import Page, TextLine
 from .geometry import BBox, _center_in_any
 from .profile import TypographicProfile
 
-# Named thresholds, tuned against the 1905 Wheaton Bulletin (a real two-column OCR'd scan).
+# Named thresholds, tuned against a 1905 college bulletin (a real two-column OCR'd scan).
 #
 # A column gutter is found as the widest interior *coverage valley* -- an x-range crossed by few
 # enough lines -- rather than a perfectly clear gap. On real (OCR'd, justified) text a handful of

@@ -40,7 +40,7 @@ pyclipper, protobuf, …) — **all prebuilt wheels, zero compilation** on Windo
 (min 0.80), ~13.4s on CPU. The recognized text is accurate — "Creating a Fearless Organization",
 "Table 7.5 Productive Responses to Different Types of Failure", "Preventable / Complex / Intelligent
 Failure" — and dramatically better than the garbage hidden-OCR layer some scans already carry
-("TllE WI1EA1\"0.1Y BUT,LETIN" for "THE WHEATON BULLETIN" in the 1905 bulletin).
+(a masthead garbled into a string of misread letters in the 1905 bulletin).
 
 **Output shape:** each line is `(4-point polygon, text, confidence)`. The quad is skew-aware (a
 rotated box), which gives both bounding-box provenance and a skew signal for later dewarping. The
