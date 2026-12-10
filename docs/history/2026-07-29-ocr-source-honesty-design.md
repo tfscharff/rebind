@@ -7,10 +7,10 @@ Governing design: `2026-07-22-rebind-design.md`. Related: the Phase 1 spine and 
 ## 1. Problem
 
 Many real interlibrary-loan scans arrive as a **scanned page image with an invisible OCR text
-layer on top** (the 1905 Wheaton Bulletin and Chapter 14-ocr in `samples/` are both like this).
+layer on top** (a 1905 college bulletin and Chapter 14-ocr in `samples/` are both like this).
 Rebind currently treats any page with a text layer as born-digital, so it emits that OCR text at
 **confidence 1.0** with no indication the text is recognizer output. The text is frequently garbled
-("TllE WI1EA1\"0.1Y BUT,LETIN" for "THE WHEATON BULLETIN"), yet the output looks as confident as a
+(the bulletin's masthead reads as a string of misread letters), yet the output looks as confident as a
 clean born-digital document. That quietly violates the project's "know what you don't know"
 principle: a reader is handed confident-looking output that is full of recognition errors, with
 nothing flagging it.
